@@ -21,7 +21,7 @@ function asset(startsWith) {
 }
 
 const products = [
-  { id: 'jellyfish-keychain', name: 'Jellyfish Keychain', image: asset('lily.jpeg'), price: 300, oldPrice: 500 },
+  { id: 'jellyfish-keychain', name: 'Jellyfish Keychain', image: asset('jellyfish 250.jpg'), price: 300, oldPrice: 500 },
   { id: 'buttercup-top', name: 'Buttercup Top', image: asset('Buttercup top'), price: 900, oldPrice: 1200 },
   { id: 'cherry-fall', name: 'Cherry Fall', image: asset('red clip.jpeg'), price: 200, oldPrice: 400 },
   { id: 'baby-bloom-dress', name: 'Baby Bloom Dress', image: asset('Baby bloom dress'), price: 2200 },
@@ -47,6 +47,7 @@ const products = [
   { id: 'ocean-blue-jellyfish', name: 'Ocean Blue Jellyfish', image: asset('ocean blue jellyfish'), price: 250 },
   { id: 'penguin-keychain', name: 'Penguin Keychain', image: asset('Penguin Keychain'), price: 100 },
   { id: 'pink-pearl-wallet', name: 'Pink Pearl Wallet', image: asset('pink pearl wallet'), price: 500 },
+  { id: 'blue-pearl-wallet', name: 'Blue Pearl Wallet', image: asset('Blue pearl wallet'), price: 700 },
   { id: 'starfish', name: 'Starfish', image: asset('STARFISH'), price: 100 },
   { id: 'strawberry-hat-plushie', name: 'Strawberry Hat Plushie', image: asset('strawberry hat plushie'), price: 800 },
   { id: 'topi', name: 'Topi', image: asset('topi 600'), price: 600 },
@@ -101,7 +102,7 @@ function ProductCard({ product, onAddToCart, onAddToFavorites }) {
     <article className="group relative min-w-0 flex-[1_1_300px] overflow-hidden rounded-[5px] border border-solid border-black/10 shadow-[0_5px_15px_rgba(0,0,0,0.1)]">
       <div className="relative overflow-hidden pt-5 text-center">
         <img className="h-[250px] w-full object-contain transition-transform duration-200 group-hover:scale-[1.05]" src={product.image} alt={product.name} loading="lazy" />
-        <div className="absolute inset-x-0 bottom-0 flex transition-[bottom] duration-200 min-[769px]:bottom-[-70px] min-[769px]:group-hover:bottom-0 min-[769px]:group-focus-within:bottom-0">
+        <div className="absolute inset-x-0 bottom-0 flex transition-[bottom] duration-200 max-[768px]:static min-[769px]:bottom-[-70px] min-[769px]:group-hover:bottom-0 min-[769px]:group-focus-within:bottom-0">
           <button type="button" onClick={() => onAddToFavorites(product)} className="flex h-[50px] w-1/4 items-center justify-center bg-[#e97db1] text-[20px] text-white hover:bg-[#333]" aria-label={`Favorite ${product.name}`}><i className="fas fa-heart" aria-hidden="true" /></button>
           <button type="button" onClick={() => onAddToCart(product)} className="flex h-[50px] w-1/2 items-center justify-center border-x border-solid border-white/45 bg-[#e97db1] text-[16px] text-white hover:bg-[#333]">Add to cart</button>
           <a href="#" className="flex h-[50px] w-1/4 items-center justify-center bg-[#e97db1] text-[20px] text-white hover:bg-[#333]" aria-label={`Share ${product.name}`}><i className="fas fa-share" aria-hidden="true" /></a>
@@ -252,11 +253,12 @@ function CartPage({ cart, onRemove, onSetQuantity, onClearCart }) {
     const serviceId = import.meta.env.VITE_EMAILJS_SERVICE_ID;
     const templateId = import.meta.env.VITE_EMAILJS_TEMPLATE_ID;
     const publicKey = import.meta.env.VITE_EMAILJS_PUBLIC_KEY;
+    const toEmail = import.meta.env.VITE_EMAILJS_TO_EMAIL;
 
-    if (!serviceId || !templateId || !publicKey) {
+    if (!serviceId || !templateId || !publicKey || !toEmail) {
       setOrderMessage({
         type: 'error',
-        text: 'Email checkout is not configured yet. Add your EmailJS IDs to .env.local and restart the app.',
+        text: 'Email checkout is not configured yet. Add your EmailJS settings and recipient email to .env.local, then restart the app.',
       });
       return;
     }
@@ -271,31 +273,46 @@ function CartPage({ cart, onRemove, onSetQuantity, onClearCart }) {
     const itemsText = cart.map(({ product, quantity }) =>
       `${product.name} × ${quantity} — Rs. ${(product.price * quantity).toLocaleString('en-IN')}`,
     ).join('\n');
+    const orders = cart.map(({ product, quantity }) => ({
+      name: product.name,
+      units: quantity,
+      price: product.price,
+      image_url: new URL(product.image, window.location.origin).href,
+    }));
 
     setIsSending(true);
     setOrderMessage(null);
 
     try {
       await emailjs.send(serviceId, templateId, {
-        to_email: 'crochetcloset@gmail.com',
+        to_email: toEmail,
         order_id: orderId,
+        name: customerName,
+        email: toEmail,
+        phone: customerPhone,
+        address: deliveryAddress,
         customer_name: customerName,
         customer_email: customerEmail,
         customer_phone: customerPhone,
         delivery_address: deliveryAddress,
-        order_notes: notes || 'None',
+        order_notes: notes,
+        orders,
+        cost: { total },
         order_items: itemsText,
         order_total: `Rs. ${total.toLocaleString('en-IN')}`,
-        reply_to: customerEmail,
+        reply_to: customerEmail || toEmail,
       }, { publicKey });
 
       onClearCart();
       setCheckoutOpen(false);
       setOrderMessage({ type: 'success', text: `Order ${orderId} was placed. We’ll contact you to confirm delivery.` });
-    } catch {
+    } catch (error) {
+      const emailError = typeof error?.text === 'string' ? error.text : '';
       setOrderMessage({
         type: 'error',
-        text: 'We could not send your order email. Please check your connection and try again.',
+        text: emailError
+          ? `EmailJS could not send the order: ${emailError}`
+          : 'We could not send your order email. Please check your EmailJS settings and try again.',
       });
     } finally {
       setIsSending(false);
@@ -368,8 +385,8 @@ function CartPage({ cart, onRemove, onSetQuantity, onClearCart }) {
               <label className="grid gap-1.5 text-[14px] text-[#555]">Full name
                 <input className="rounded border border-solid border-black/20 px-3 py-2.5 text-[16px] text-[#333]" type="text" name="customer_name" autoComplete="name" required maxLength={100} />
               </label>
-              <label className="grid gap-1.5 text-[14px] text-[#555]">Email address
-                <input className="rounded border border-solid border-black/20 px-3 py-2.5 text-[16px] text-[#333]" type="email" name="customer_email" autoComplete="email" required maxLength={254} />
+              <label className="grid gap-1.5 text-[14px] text-[#555]">Email address <span className="text-[#888]">(optional)</span>
+                <input className="rounded border border-solid border-black/20 px-3 py-2.5 text-[16px] text-[#333]" type="email" name="customer_email" autoComplete="email" maxLength={254} />
               </label>
               <label className="grid gap-1.5 text-[14px] text-[#555]">Phone number
                 <input className="rounded border border-solid border-black/20 px-3 py-2.5 text-[16px] text-[#333]" type="tel" name="customer_phone" autoComplete="tel" required maxLength={30} />
