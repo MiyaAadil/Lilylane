@@ -1,57 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link, Route, Routes, useLocation } from 'react-router';
 import emailjs from '@emailjs/browser';
-
-const assets = import.meta.glob('../images/*.{jpeg,jpg,png,mov}', {
-  eager: true,
-  query: '?url',
-  import: 'default',
-});
-const productAssets = import.meta.glob('./assets/images/*', {
-  eager: true,
-  query: '?url',
-  import: 'default',
-});
-
-function asset(startsWith) {
-  const match = Object.entries({ ...assets, ...productAssets }).find(([path]) =>
-    path.split('/').pop().startsWith(startsWith),
-  );
-  return match?.[1] ?? '';
-}
-
-const products = [
-  { id: 'jellyfish-keychain', name: 'Jellyfish Keychain', image: asset('jellyfish 250.jpg'), price: 300, oldPrice: 500 },
-  { id: 'buttercup-top', name: 'Buttercup Top', image: asset('Buttercup top'), price: 900, oldPrice: 1200 },
-  { id: 'cherry-fall', name: 'Cherry Fall', image: asset('red clip.jpeg'), price: 200, oldPrice: 400 },
-  { id: 'baby-bloom-dress', name: 'Baby Bloom Dress', image: asset('Baby bloom dress'), price: 2200 },
-  { id: 'baby-blue-jellyfish', name: 'Baby Blue Jellyfish', image: asset('Bbay blue jellyfish'), price: 250 },
-  { id: 'brown-bow-cardigan', name: 'Brown Bow Cardigan', image: asset('bow cardigan-Brown'), price: 3600 },
-  { id: 'button-bag', name: 'Button Bag', image: asset('button bag'), price: 1000 },
-  { id: 'cherry-beige-purse', name: 'Cherry Beige Purse', image: asset('cherry beige purse'), price: 400 },
-  { id: 'blue-feather-dream-catcher', name: 'White Dream Catcher with Blue Feather', image: asset('dream catcher white'), price: 300 },
-  { id: 'black-dreamcatcher', name: 'Black Dreamcatcher', image: asset('dreamcatcher black'), price: 300 },
-  { id: 'flower-bouquet-keychain', name: 'Flower Bouquet Keychain', image: asset('flower bouquet keychain'), price: 150 },
-  { id: 'heart-bow-keychain', name: 'Heart with Bow Keychain', image: asset('heart with bow keychain'), price: 150 },
-  { id: 'hello-kitty-plushie', name: 'Hello Kitty Plushie', image: asset('Hello kitty plushie'), price: 1000 },
-  { id: 'hello-kitty', name: 'Hello Kitty', image: asset('hellokitty rs'), price: 250 },
-  { id: 'hello-kitty-wallet', name: 'Hello Kitty Wallet', image: asset('hellokitty wallet'), price: 800 },
-  { id: 'james-cortis', name: 'James Cortis', image: asset('James Cortis'), price: 450 },
-  { id: 'jellyfish-pink', name: 'Pink Jellyfish', image: asset('pink jellyfish'), price: 250 },
-  { id: 'jellyfish', name: 'Jellyfish', image: asset('jellyfish 250 .PNG'), price: 250 },
-  { id: 'jellyfish-variant', name: 'Jellyfish', image: asset('jellyfish 250.jpg'), price: 250 },
-  { id: 'kuromi-plushie', name: 'Kuromi Plushie', image: asset('Kuromi Plushie'), price: 500 },
-  { id: 'luffy-hat', name: 'Luffy Hat', image: asset('luffy 150'), price: 150 },
-  { id: 'ace-hat', name: 'Ace Hat', image: asset('luffy 150'), price: 200 },
-  { id: 'mikasa-scarf', name: 'Mikasa Scarf', image: asset('Mikasa scarf'), price: 1600 },
-  { id: 'ocean-blue-jellyfish', name: 'Ocean Blue Jellyfish', image: asset('ocean blue jellyfish'), price: 250 },
-  { id: 'penguin-keychain', name: 'Penguin Keychain', image: asset('Penguin Keychain'), price: 100 },
-  { id: 'pink-pearl-wallet', name: 'Pink Pearl Wallet', image: asset('pink pearl wallet'), price: 500 },
-  { id: 'blue-pearl-wallet', name: 'Blue Pearl Wallet', image: asset('Blue pearl wallet'), price: 700 },
-  { id: 'starfish', name: 'Starfish', image: asset('STARFISH'), price: 100 },
-  { id: 'strawberry-hat-plushie', name: 'Strawberry Hat Plushie', image: asset('strawberry hat plushie'), price: 800 },
-  { id: 'topi', name: 'Hello kitty beanie', image: asset('topi 600'), price: 600 },
-];
+import AdminPage from './AdminPage.jsx';
+import { asset, defaultProducts } from './catalog.js';
+import { mapProduct } from './lib/products.js';
+import { supabase, supabaseConfigured } from './lib/supabase.js';
 
 const sectionClass = 'px-[9%] py-5 max-[991px]:px-5';
 const buttonClass = 'mt-2.5 inline-block cursor-pointer rounded-full bg-[#333] px-[35px] py-[9px] text-[17px] text-white transition-colors hover:bg-[#e97db1]';
@@ -81,8 +34,10 @@ function Header({ cartCount, favoriteCount }) {
         <Link className="px-[15px] text-[20px] text-[#666] hover:text-[#e97db1] max-[768px]:m-[15px] max-[768px]:block max-[768px]:border max-[768px]:border-solid max-[768px]:border-black/10 max-[768px]:bg-white max-[768px]:p-[15px]" to="/#home" onClick={closeMenu}>Home</Link>
         <Link className="px-[15px] text-[20px] text-[#666] hover:text-[#e97db1] max-[768px]:m-[15px] max-[768px]:block max-[768px]:border max-[768px]:border-solid max-[768px]:border-black/10 max-[768px]:bg-white max-[768px]:p-[15px]" to="/#about" onClick={closeMenu}>About</Link>
         <Link className="px-[15px] text-[20px] text-[#666] hover:text-[#e97db1] max-[768px]:m-[15px] max-[768px]:block max-[768px]:border max-[768px]:border-solid max-[768px]:border-black/10 max-[768px]:bg-white max-[768px]:p-[15px]" to="/#products" onClick={closeMenu}>Products</Link>
+        <Link className="hidden px-[15px] text-[20px] text-[#666] hover:text-[#e97db1] max-[768px]:m-[15px] max-[768px]:block max-[768px]:border max-[768px]:border-solid max-[768px]:border-black/10 max-[768px]:bg-white max-[768px]:p-[15px]" to="/admin" onClick={closeMenu}>Admin</Link>
       </nav>
       <div className="ml-4 flex shrink-0 items-center gap-[15px] text-[25px] text-[#333] max-[768px]:gap-2.5 max-[768px]:text-[22px] max-[450px]:ml-2 max-[450px]:gap-2 max-[450px]:text-[20px]" aria-label="Shop links">
+        <Link to="/admin" className="text-[14px] text-[#666] hover:text-[#e97db1] max-[450px]:hidden">Admin</Link>
         <Link to="/favorites" className="relative hover:text-[#e97db1]" aria-label={`Favorites, ${favoriteCount} items`}>
           <i className="fas fa-heart" aria-hidden="true" />
           {favoriteCount > 0 && <span className="absolute -right-2.5 -top-2.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#e97db1] px-1 text-[12px] font-bold leading-none text-white">{favoriteCount}</span>}
@@ -118,7 +73,7 @@ function ProductCard({ product, onAddToCart, onAddToFavorites }) {
   );
 }
 
-function ShopPage({ onAddToCart, onAddToFavorites, favorites }) {
+function ShopPage({ products, productsLoading, productsError, onAddToCart, onAddToFavorites, favorites }) {
   const [toast, setToast] = useState('');
 
   useEffect(() => {
@@ -189,9 +144,12 @@ function ShopPage({ onAddToCart, onAddToFavorites, favorites }) {
 
         <section className={sectionClass} id="products">
           <h2 className="my-5 bg-[rgba(255,51,153,0.05)] p-2.5 text-center text-[40px] text-[#333] max-[450px]:text-[30px]">Latest <span className="text-[#e97db1]">Products</span></h2>
-          <div className="flex flex-wrap gap-[15px]">
-            {products.map((product) => <ProductCard key={product.id} product={product} onAddToCart={handleAddToCart} onAddToFavorites={handleAddToFavorites} />)}
-          </div>
+          {productsError && <p className="mb-5 rounded-lg bg-red-50 p-4 text-sm text-red-800" role="alert">We could not load products from the catalog. {productsError}</p>}
+          {productsLoading ? <p className="py-8 text-center text-[#666]" role="status">Loading products…</p> : products.length > 0 ? (
+            <div className="flex flex-wrap gap-[15px]">
+              {products.map((product) => <ProductCard key={product.id} product={product} onAddToCart={handleAddToCart} onAddToFavorites={handleAddToFavorites} />)}
+            </div>
+          ) : !productsError ? <p className="py-8 text-center text-[#666]">Our product catalog is being updated. Please check back soon.</p> : null}
         </section>
       </main>
 
@@ -440,6 +398,12 @@ function FavoritesPage({ favorites, onRemove }) {
 
 function App() {
   const location = useLocation();
+  const [products, setProducts] = useState([]);
+  const [productsLoading, setProductsLoading] = useState(supabaseConfigured);
+  const [productsError, setProductsError] = useState('');
+  const [session, setSession] = useState(null);
+  const [sessionLoading, setSessionLoading] = useState(supabaseConfigured);
+  const [passwordRecovery, setPasswordRecovery] = useState(false);
   const [cart, setCart] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem('lily-lane-cart') || '[]');
@@ -454,6 +418,63 @@ function App() {
       return [];
     }
   });
+
+  useEffect(() => {
+    if (!supabaseConfigured) {
+      setProducts(defaultProducts);
+      setProductsLoading(false);
+      return undefined;
+    }
+    let active = true;
+    supabase.from('products').select('*').order('created_at', { ascending: false }).then(({ data, error }) => {
+      if (!active) return;
+      if (error) {
+        setProductsError(error.message);
+      } else {
+        const mapped = data.map(mapProduct);
+        setProducts(mapped);
+        const byId = new Map(mapped.map((product) => [product.id, product]));
+        const byLegacyId = new Map(mapped.filter((product) => product.legacyId).map((product) => [product.legacyId, product]));
+        setCart((current) => current.map((item) => {
+          const product = byId.get(item.product.id) || byLegacyId.get(item.product.id);
+          return product ? { ...item, product } : item;
+        }));
+        setFavorites((current) => current.map((item) => byId.get(item.id) || byLegacyId.get(item.id) || item));
+      }
+      setProductsLoading(false);
+    }).catch((error) => {
+      if (!active) return;
+      setProductsError(error.message || 'Could not connect to Supabase.');
+      setProductsLoading(false);
+    });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!supabaseConfigured) {
+      setSessionLoading(false);
+      return undefined;
+    }
+    let active = true;
+    supabase.auth.getSession().then(({ data }) => {
+      if (!active) return;
+      setSession(data.session);
+      setSessionLoading(false);
+    }).catch(() => {
+      if (!active) return;
+      setSession(null);
+      setSessionLoading(false);
+    });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      setSession(nextSession);
+      setPasswordRecovery(event === 'PASSWORD_RECOVERY');
+      setSessionLoading(false);
+    });
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, []);
 
   useEffect(() => {
     localStorage.setItem('lily-lane-cart', JSON.stringify(cart));
@@ -512,16 +533,42 @@ function App() {
       : item));
   };
 
+  const saveProduct = (product) => {
+    setProducts((current) => current.some((item) => item.id === product.id)
+      ? current.map((item) => item.id === product.id ? product : item)
+      : [product, ...current]);
+    setCart((current) => current.map((item) => item.product.id === product.id ? { ...item, product } : item));
+    setFavorites((current) => current.map((item) => item.id === product.id ? product : item));
+  };
+
+  const importCatalog = (catalog) => {
+    setProducts(catalog);
+    const byLegacyId = new Map(catalog.filter((product) => product.legacyId).map((product) => [product.legacyId, product]));
+    setCart((current) => current.map((item) => {
+      const product = byLegacyId.get(item.product.id);
+      return product ? { ...item, product } : item;
+    }));
+    setFavorites((current) => current.map((item) => byLegacyId.get(item.id) || item));
+  };
+
+  const deleteProduct = (productId) => {
+    setProducts((current) => current.filter((item) => item.id !== productId));
+    setCart((current) => current.filter((item) => item.product.id !== productId));
+    setFavorites((current) => current.filter((item) => item.id !== productId));
+  };
+
   const cartCount = cart.length;
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-white font-[Verdana, Geneva, Tahoma, sans-serif] capitalize text-[#333]">
       <Header cartCount={cartCount} favoriteCount={favorites.length} />
       <Routes>
-        <Route path="/" element={<ShopPage onAddToCart={addToCart} onAddToFavorites={addToFavorites} favorites={favorites} />} />
+        <Route path="/" element={<ShopPage products={products} productsLoading={productsLoading} productsError={productsError} onAddToCart={addToCart} onAddToFavorites={addToFavorites} favorites={favorites} />} />
         <Route path="/cart" element={<CartPage cart={cart} onRemove={removeFromCart} onSetQuantity={setQuantity} onClearCart={clearCart} />} />
         <Route path="/favorites" element={<FavoritesPage favorites={favorites} onRemove={removeFromFavorites} />} />
-        <Route path="*" element={<ShopPage onAddToCart={addToCart} onAddToFavorites={addToFavorites} favorites={favorites} />} />
+        <Route path="/admin" element={<AdminPage products={products} onProductSaved={saveProduct} onProductDeleted={deleteProduct} onCatalogImported={importCatalog} session={session} sessionLoading={sessionLoading} passwordRecovery={passwordRecovery} />} />
+        <Route path="/admin/reset-password" element={<AdminPage products={products} onProductSaved={saveProduct} onProductDeleted={deleteProduct} onCatalogImported={importCatalog} session={session} sessionLoading={sessionLoading} passwordRecovery={passwordRecovery} />} />
+        <Route path="*" element={<ShopPage products={products} productsLoading={productsLoading} productsError={productsError} onAddToCart={addToCart} onAddToFavorites={addToFavorites} favorites={favorites} />} />
       </Routes>
     </div>
   );
