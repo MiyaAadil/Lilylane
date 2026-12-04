@@ -50,7 +50,7 @@ const products = [
   { id: 'blue-pearl-wallet', name: 'Blue Pearl Wallet', image: asset('Blue pearl wallet'), price: 700 },
   { id: 'starfish', name: 'Starfish', image: asset('STARFISH'), price: 100 },
   { id: 'strawberry-hat-plushie', name: 'Strawberry Hat Plushie', image: asset('strawberry hat plushie'), price: 800 },
-  { id: 'topi', name: 'Topi', image: asset('topi 600'), price: 600 },
+  { id: 'topi', name: 'Hello kitty beanie', image: asset('topi 600'), price: 600 },
 ];
 
 const sectionClass = 'px-[9%] py-5 max-[991px]:px-5';
